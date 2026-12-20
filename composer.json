@@ -22,23 +22,23 @@
         "rfc5321",
         "rfc2033"
     ],
-    "time": "2026-06-27",
+    "time": "2026-12-19",
     "repositories": [],
     "require": {
         "php": "^8.1",
-        "horde/eventdispatcher": "^1 || dev-FRAMEWORK_6_0",
-        "horde/exception": "^3 || dev-FRAMEWORK_6_0",
-        "horde/mail": "^3 || dev-FRAMEWORK_6_0",
-        "horde/socket_client": "^3 || dev-FRAMEWORK_6_0",
-        "horde/support": "^3 || dev-FRAMEWORK_6_0",
-        "horde/translation": "^3 || dev-FRAMEWORK_6_0",
-        "horde/util": "^3 || dev-FRAMEWORK_6_0"
+        "horde/eventdispatcher": "^1",
+        "horde/exception": "^3",
+        "horde/mail": "^3",
+        "horde/socket_client": "^3",
+        "horde/support": "^3",
+        "horde/translation": "^3",
+        "horde/util": "^3"
     },
     "require-dev": {},
     "suggest": {
-        "horde/imap_client": "^3 || dev-FRAMEWORK_6_0",
-        "horde/secret": "^3 || dev-FRAMEWORK_6_0",
-        "horde/test": "^3 || dev-FRAMEWORK_6_0"
+        "horde/imap_client": "^3",
+        "horde/secret": "^3",
+        "horde/test": "^3"
     },
     "autoload": {
         "psr-0": {
@@ -58,7 +58,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-FRAMEWORK_6_0": "2.x-dev"
+            "dev-FRAMEWORK_6_1": "2.x-dev"
         }
     }
 }
