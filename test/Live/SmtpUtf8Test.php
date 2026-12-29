@@ -22,6 +22,7 @@ use PHPUnit\Framework\TestCase;
  * Optional integration coverage for RFC 6531 capable SMTP servers.
  *
  * Configure HORDE_SMTPUTF8_HOST to enable this test. It does not send mail.
+ * @coversNothing
  */
 final class SmtpUtf8Test extends TestCase
 {
