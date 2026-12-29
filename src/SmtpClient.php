@@ -623,6 +623,9 @@ final class SmtpClient
     private function prepareDataStream(mixed $data): mixed
     {
         $stream = fopen('php://temp', 'r+');
+        if ($stream === false) {
+            throw new SmtpException('Unable to allocate message stream');
+        }
 
         stream_filter_register('horde.smtp.data', DataFilter::class);
         $dataFilter = stream_filter_append($stream, 'horde.smtp.data', STREAM_FILTER_WRITE);
@@ -630,12 +633,18 @@ final class SmtpClient
         if (is_resource($data)) {
             while (!feof($data)) {
                 $chunk = fread($data, 8192);
-                if ($chunk !== false && $chunk !== '') {
-                    fwrite($stream, $chunk);
+                if ($chunk === false) {
+                    fclose($stream);
+                    throw new SmtpException('Unable to read message stream');
+                }
+                if ($chunk !== '' && fwrite($stream, $chunk) === false) {
+                    fclose($stream);
+                    throw new SmtpException('Unable to buffer message stream');
                 }
             }
-        } else {
-            fwrite($stream, (string) $data);
+        } elseif (fwrite($stream, (string) $data) === false) {
+            fclose($stream);
+            throw new SmtpException('Unable to buffer message data');
         }
 
         stream_filter_remove($dataFilter);
