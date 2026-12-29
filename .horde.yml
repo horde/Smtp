@@ -32,7 +32,9 @@ dependencies:
     composer:
       horde/eventdispatcher: ^1
       horde/exception: ^3
+      horde/idna: ^2
       horde/mail: ^3
+      horde/mime: ^3
       horde/socket_client: ^3
       horde/support: ^3
       horde/translation: ^3
