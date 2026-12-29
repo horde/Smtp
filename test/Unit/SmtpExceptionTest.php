@@ -1,9 +1,20 @@
 <?php
 
+/**
+ * Copyright 2013-2026 The Horde Project (http://www.horde.org/)
+ *
+ * See the enclosed file LICENSE for license information (LGPL). If you
+ * did not receive this file, see http://www.horde.org/licenses/lgpl21.
+ *
+ * @author Michael Slusarz <slusarz@horde.org>
+ * @author Ralf Lang <ralf.lang@ralf-lang.de>
+ */
+
 declare(strict_types=1);
 
 namespace Horde\Smtp\Test\Unit;
 
+use Horde\Mime\Dsn\DsnOptions;
 use Horde\Smtp\AuthenticationException;
 use Horde\Smtp\ConnectionException;
 use Horde\Smtp\RecipientsException;
@@ -82,14 +93,17 @@ class SmtpExceptionTest extends TestCase
 
     public function testRecipientsException(): void
     {
+        $dsn = new DsnOptions(envid: 'message-1');
         $e = new RecipientsException(
             'delivery failed',
             smtpCode: 550,
             recipients: ['bad@example.com', 'worse@example.com'],
+            dsn: $dsn,
         );
 
         $this->assertInstanceOf(SmtpException::class, $e);
         $this->assertSame(['bad@example.com', 'worse@example.com'], $e->recipients);
+        $this->assertSame($dsn, $e->dsn);
     }
 
     public function testRecipientsDefaultEmpty(): void
