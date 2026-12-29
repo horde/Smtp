@@ -674,17 +674,21 @@ final class SmtpClient
             $cmd .= ' SMTPUTF8';
         }
 
-        if ($eai || $bodyEncoding === '8bit') {
+        if ($bodyEncoding === 'binary') {
+            if (!$this->capabilities->supportsBinaryMime()) {
+                throw new SmtpException('Server does not support binary message data');
+            }
+            if (!$this->capabilities->supportsChunking()) {
+                throw new SmtpException(
+                    'Server does not support CHUNKING for binary message data',
+                );
+            }
+            $cmd .= ' BODY=BINARYMIME';
+        } elseif ($eai || $bodyEncoding === '8bit') {
             if ($this->capabilities->supports8BitMime()) {
                 $cmd .= ' BODY=8BITMIME';
             } else {
                 throw new SmtpException('Server does not support 8-bit message data');
-            }
-        } elseif ($bodyEncoding === 'binary') {
-            if ($this->capabilities->supportsBinaryMime()) {
-                $cmd .= ' BODY=BINARYMIME';
-            } else {
-                throw new SmtpException('Server does not support binary message data');
             }
         }
 
