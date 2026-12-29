@@ -14,9 +14,27 @@ declare(strict_types=1);
 
 namespace Horde\Smtp;
 
+use Horde\Mime\Dsn\DsnOptions;
 use Horde\Idna\Exception as IdnaException;
 use Horde\Idna\Idna;
+use Horde\Mime\Dsn\DsnReportOutput;
+use Horde\Mime\Dsn\DsnReportPartSelector;
+use Horde\Mime\Dsn\DsnReportConfig;
+use Horde\Mime\Dsn\DsnAddressValidationMode;
+use Horde\Mime\Dsn\DsnTransportRequirements;
+use Horde\Mime\Dsn\GlobalDeliveryStatus;
+use Horde\Mime\Dsn\GlobalDeliveryStatusBuilder;
+use Horde\Mime\Dsn\GlobalDeliveryStatusParser;
+use Horde\Mime\Encoding\EncodingDetector;
+use Horde\Mime\Headers\HeaderCollection;
+use Horde\Mime\MdnReport;
+use Horde\Mime\MdnReportParser;
+use Horde\Mime\MessageRenderer;
 use Horde\Mime\MimeParser;
+use Horde\Mime\MimeParserConfig;
+use Horde\Mime\Part;
+use Horde\Mime\ReportValidationMode;
+use Horde\Mime\Rfc6532Mode;
 use Horde\Mime\MimeException;
 use Horde\Socket\Client\Client;
 use Horde\Socket\Client\ConnectionConfig;
@@ -39,7 +57,7 @@ use InvalidArgumentException;
  * Composes Connection + Authenticators + ServerCapabilities + Protocol
  * into a single public API. Replaces Horde_Smtp (lib/).
  *
- * @api-unstable Interface may change before 2.0 stable.
+ * @api-unstable Interface may change before 2.1 stable.
  */
 final class SmtpClient
 {
@@ -58,8 +76,8 @@ final class SmtpClient
      * @param SmtpConfig $config  Connection and credential settings.
      * @param Protocol $protocol  SMTP or LMTP behavioral variant.
      * @param Authenticator[] $authenticators  Override auto-detection with explicit list.
-     * @param SmtpConnection|null $connection  Inject a connection (for testing).
-     *     If null, a TcpSmtpConnection is created on connect().
+     * @param SmtpConnection|null $connection  Inject a pre-existing connection.
+     *     A TcpSmtpConnection is created on connect() if null is supplied.
      */
     public function __construct(
         private readonly SmtpConfig $config,
@@ -90,7 +108,7 @@ final class SmtpClient
     }
 
     /**
-     * Connect, negotiate TLS, discover capabilities, and authenticate.
+     * Connect, negotiate TLS, discover capabilities and authenticate.
      */
     public function connect(): ServerCapabilities
     {
@@ -135,7 +153,12 @@ final class SmtpClient
      * @param string|string[] $to  Recipient address(es).
      * @param string|resource $data  Message content (headers + body).
      */
-    public function send(string $from, string|array $to, mixed $data): SendResult
+    public function send(
+        string $from,
+        string|array $to,
+        mixed $data,
+        ?DsnOptions $dsn = null,
+    ): SendResult
     {
         $recipients = (array) $to;
         MailboxValidator::assertValid($from, 'sender');
@@ -151,6 +174,11 @@ final class SmtpClient
         $stream = $this->prepareDataStream($data);
         $smtpUtf8 = $this->containsNonAscii($from, $recipients)
             || $this->containsNonAsciiHeaders($stream);
+        if ($dsn !== null) {
+            $orcpt = $dsn->orcptParameter($this->capabilities);
+            $smtpUtf8 = $smtpUtf8
+                || ($orcpt !== null && preg_match('/[^\x00-\x7F]/', $orcpt) === 1);
+        }
         if ($smtpUtf8 && !$this->capabilities->supportsInternationalized()) {
             fclose($stream);
             throw new SmtpException(
@@ -162,13 +190,26 @@ final class SmtpClient
         $size = (int) ftell($stream);
         rewind($stream);
 
-        $mailCmd = $this->buildMailFrom($from, $size, $bodyEncoding, $smtpUtf8);
-        $recipCmds = [];
-        foreach ($recipients as $addr) {
-            $recipCmds[$addr] = 'RCPT TO:<' . $addr . '>';
+        if ($dsn !== null && !$this->capabilities->supports('DSN')) {
+            fclose($stream);
+            throw new SmtpException('Server does not support DSN parameters');
         }
 
-        $envelope = new SendEnvelope($mailCmd, $recipCmds, $bodyEncoding);
+        $mailCmd = $this->buildMailFrom(
+            $from,
+            $size,
+            $bodyEncoding,
+            $smtpUtf8,
+            $dsn,
+        );
+        $recipCmds = [];
+        foreach ($recipients as $addr) {
+            $orcpt = $dsn?->orcptParameter($this->capabilities);
+            $recipCmds[$addr] = 'RCPT TO:<' . $addr . '>'
+                . ($orcpt === null ? '' : ' ' . $orcpt);
+        }
+
+        $envelope = new SendEnvelope($mailCmd, $recipCmds, $bodyEncoding, $dsn);
 
         try {
             $result = $this->sendDataStrategy->send(
@@ -197,6 +238,292 @@ final class SmtpClient
     public function capabilities(): ServerCapabilities
     {
         return $this->connect();
+    }
+
+    /**
+     * Render the RFC 6533 global delivery-status report for this connection.
+     *
+     */
+    public function renderDeliveryStatusReport(
+        GlobalDeliveryStatus $report,
+    ): DsnReportOutput {
+        $capabilities = $this->connect();
+        $output = (new DsnReportPartSelector())->select($report, $capabilities);
+
+        try {
+            $output->assertSupported($capabilities);
+        } catch (MimeException $e) {
+            throw new SmtpException(
+                'Server cannot transport the delivery-status report: ' . $e->getMessage(),
+                previous: $e,
+            );
+        }
+
+        if (
+            $output->requirements->binaryMime
+            && !$capabilities->supportsChunking()
+        ) {
+            throw new SmtpException(
+                'Server cannot transport a binary delivery-status report without CHUNKING',
+            );
+        }
+
+        return $output;
+    }
+
+    /**
+     * Build a typed global DSN from SMTP/LMTP recipient outcomes.
+     */
+    public function buildDeliveryStatusReport(
+        SendResult $result,
+        string $reportingMta,
+    ): GlobalDeliveryStatus {
+        return (new GlobalDeliveryStatusBuilder($reportingMta))
+            ->fromSmtpResults(
+                $result->recipientResults(),
+                $result->dsn?->envid,
+            );
+    }
+
+    /**
+     * Parse an RFC 6533 global delivery-status body.
+     *
+     * Parsing is strict by default.
+     */
+    public function parseDeliveryStatusReport(
+        string $body,
+        ?DsnOptions $expectedDsn = null,
+    ): GlobalDeliveryStatus {
+        try {
+            $report = (new GlobalDeliveryStatusParser())->parse(
+                $body,
+                new DsnReportConfig(validation: DsnAddressValidationMode::Strict),
+            );
+        } catch (MimeException $e) {
+            throw new SmtpException(
+                'Invalid internationalized delivery-status report: ' . $e->getMessage(),
+                previous: $e,
+            );
+        }
+
+        if (
+            $expectedDsn?->envid !== null
+            && $report->perMessage->originalEnvelopeId !== $expectedDsn->envid
+        ) {
+            throw new SmtpException(
+                'Delivery-status report does not match the submitted ENVID',
+            );
+        }
+
+        return $report;
+    }
+
+    /**
+     * Render the RFC 6533 internationalized message disposition notification.
+     */
+    public function renderMdnReport(MdnReport $report): DsnReportOutput
+    {
+        $capabilities = $this->connect();
+        $output = (new DsnReportPartSelector())->selectMdn($report, $capabilities);
+
+        try {
+            $output->assertSupported($capabilities);
+        } catch (MimeException $e) {
+            throw new SmtpException(
+                'Server cannot transport the disposition-notification report: '
+                . $e->getMessage(),
+                previous: $e,
+            );
+        }
+
+        if (
+            $output->requirements->binaryMime
+            && !$capabilities->supportsChunking()
+        ) {
+            throw new SmtpException(
+                'Server cannot transport a binary disposition-notification report without CHUNKING',
+            );
+        }
+
+        return $output;
+    }
+
+    /**
+     * Render a complete RFC 6533 multipart/report message.
+     */
+    public function renderMultipartReport(Part $report): DsnReportOutput
+    {
+        $capabilities = $this->connect();
+        $mask = EncodingDetector::ALLOW_7BIT;
+        if ($capabilities->supports8BitMime()) {
+            $mask |= EncodingDetector::ALLOW_8BIT;
+        }
+        if ($capabilities->supportsBinaryMime()) {
+            $mask |= EncodingDetector::ALLOW_BINARY;
+        }
+
+        try {
+            $bytes = MessageRenderer::render(
+                $report,
+                new HeaderCollection(),
+                encodingMask: $mask,
+                mode: Rfc6532Mode::Enabled,
+            );
+        } catch (MimeException $e) {
+            throw new SmtpException(
+                'Unable to render multipart/report: ' . $e->getMessage(),
+                previous: $e,
+            );
+        }
+
+        $encoding = EncodingDetector::recommend(
+            EncodingDetector::detect($bytes),
+            'message',
+            $mask,
+        );
+        $output = new DsnReportOutput(
+            bytes: $bytes,
+            requirements: new DsnTransportRequirements(
+                smtpUtf8: preg_match('/[^\x00-\x7F]/', $bytes) === 1,
+                eightBitMime: $encoding->value === '8bit',
+                binaryMime: $encoding->value === 'binary',
+            ),
+        );
+
+        try {
+            $output->assertSupported($capabilities);
+        } catch (MimeException $e) {
+            throw new SmtpException(
+                'Server cannot transport the multipart/report: ' . $e->getMessage(),
+                previous: $e,
+            );
+        }
+        if (
+            $output->requirements->binaryMime
+            && !$capabilities->supportsChunking()
+        ) {
+            throw new SmtpException(
+                'Server cannot transport a binary multipart/report without CHUNKING',
+            );
+        }
+
+        return $output;
+    }
+
+    /**
+     * Parse MDN Report
+     *
+     * RFC 6533 internationalized message disposition notification
+     */
+    public function parseMdnReport(string $body): MdnReport
+    {
+        try {
+            return (new MdnReportParser())->parse(
+                $body,
+                new DsnReportConfig(validation: DsnAddressValidationMode::Strict),
+            );
+        } catch (MimeException $e) {
+            throw new SmtpException(
+                'Invalid internationalized disposition-notification report: '
+                . $e->getMessage(),
+                previous: $e,
+            );
+        }
+    }
+
+    /**
+     * Parse and strictly validate an RFC 6533 multipart/report container.
+     */
+    public function parseMultipartReport(
+        string $message,
+        ?MimeParserConfig $limits = null,
+    ): Part
+    {
+        $limits ??= new MimeParserConfig();
+
+        try {
+            return MimeParser::parse(
+                $message,
+                new MimeParserConfig(
+                    forceMime: true,
+                    strictHeaders: true,
+                    reportValidation: ReportValidationMode::Strict,
+                    maxNestingLevel: $limits->maxNestingLevel,
+                    maxReportNestingLevel: $limits->maxReportNestingLevel,
+                    maxDecodedTransferSize: $limits->maxDecodedTransferSize,
+                ),
+            );
+        } catch (MimeException $e) {
+            throw new SmtpException(
+                'Invalid multipart/report message: ' . $e->getMessage(),
+                previous: $e,
+            );
+        }
+    }
+
+    /**
+     * Parse the structured delivery-status part of a multipart/report.
+     */
+    public function parseDeliveryStatusMultipartReport(
+        string $message,
+        ?DsnOptions $expectedDsn = null,
+    ): GlobalDeliveryStatus {
+        $part = $this->parseMultipartReport($message);
+        $this->assertMultipartReportType($part, 'delivery-status', [
+            'message/delivery-status',
+            'message/global-delivery-status',
+        ]);
+
+        return $this->parseDeliveryStatusReport(
+            $this->multipartReportBody($part),
+            $expectedDsn,
+        );
+    }
+
+    /**
+     * Parse the structured disposition-notification part of a multipart/report.
+     */
+    public function parseMdnMultipartReport(string $message): MdnReport
+    {
+        $part = $this->parseMultipartReport($message);
+        $this->assertMultipartReportType($part, 'disposition-notification', [
+            'message/disposition-notification',
+            'message/global-disposition-notification',
+        ]);
+
+        return $this->parseMdnReport($this->multipartReportBody($part));
+    }
+
+    /**
+     * @param list<string> $allowedTypes
+     */
+    private function assertMultipartReportType(
+        Part $part,
+        string $reportType,
+        array $allowedTypes,
+    ): void {
+        if (
+            strtolower((string) $part->contentType()->param('report-type'))
+                !== $reportType
+            || !isset($part->children[1])
+            || !in_array($part->children[1]->fullType(), $allowedTypes, true)
+        ) {
+            throw new SmtpException(
+                'multipart/report does not contain the expected ' . $reportType . ' part',
+            );
+        }
+    }
+
+    private function multipartReportBody(Part $part): string
+    {
+        $body = $part->children[1]->body;
+        if (!is_string($body)) {
+            throw new SmtpException(
+                'multipart/report status part is not available as decoded bytes',
+            );
+        }
+
+        return $body;
     }
 
     public function isSecureConnection(): bool
@@ -310,8 +637,8 @@ final class SmtpClient
     /**
      * Switch security mode to TLS for the next connection.
      *
-     * Used by strategies that need to reconnect with STARTTLS.
-     * Call close() before this, then connect() after.
+     * Used by strategies which need to reconnect with STARTTLS.
+     * Call close() before this and then connect() after.
      */
     public function upgradeToTls(): void
     {
@@ -344,6 +671,7 @@ final class SmtpClient
                 throw $this->recipientsException(
                     'Recipient(s) rejected',
                     $failedRecipients,
+                    $envelope->dsn,
                 );
             }
         } else {
@@ -359,6 +687,7 @@ final class SmtpClient
                     throw $this->recipientsException(
                         'Recipient rejected: ' . $addr,
                         [$addr => $e],
+                        $envelope->dsn,
                     );
                 }
             }
@@ -390,15 +719,18 @@ final class SmtpClient
      *
      * @param string[] $recipients
      */
-    public function readDataResponse(array $recipients): SendResult
+    public function readDataResponse(
+        array $recipients,
+        ?DsnOptions $dsn = null,
+    ): SendResult
     {
         return match ($this->protocol) {
-            Protocol::Smtp => $this->readSmtpDataResponse($recipients),
-            Protocol::Lmtp => $this->readLmtpDataResponse($recipients),
+            Protocol::Smtp => $this->readSmtpDataResponse($recipients, $dsn),
+            Protocol::Lmtp => $this->readLmtpDataResponse($recipients, $dsn),
         };
     }
 
-    // -- private helpers --
+    // private helpers
 
     private function ensureConnection(): void
     {
@@ -671,12 +1003,22 @@ final class SmtpClient
         return $body === false ? null : $body;
     }
 
-    private function buildMailFrom(string $from, int $size, ?string $bodyEncoding, bool $eai = false): string
+    private function buildMailFrom(
+        string $from,
+        int $size,
+        ?string $bodyEncoding,
+        bool $eai = false,
+        ?DsnOptions $dsn = null,
+    ): string
     {
         $cmd = 'MAIL FROM:<' . $from . '>';
 
         if ($this->capabilities->supports('SIZE')) {
             $cmd .= ' SIZE=' . $size;
+        }
+
+        if ($dsn !== null && ($parameters = $dsn->mailParameters()) !== '') {
+            $cmd .= ' ' . $parameters;
         }
 
         if ($eai) {
@@ -735,17 +1077,23 @@ final class SmtpClient
         $this->connection->write('.');
     }
 
-    private function readSmtpDataResponse(array $recipients): SendResult
+    private function readSmtpDataResponse(
+        array $recipients,
+        ?DsnOptions $dsn,
+    ): SendResult
     {
         $this->connection->readResponse(250);
 
-        return new SendResult(array_fill_keys($recipients, true));
+        return new SendResult(array_fill_keys($recipients, true), $dsn);
     }
 
     /**
      * @param string[] $recipients
      */
-    private function readLmtpDataResponse(array $recipients): SendResult
+    private function readLmtpDataResponse(
+        array $recipients,
+        ?DsnOptions $dsn,
+    ): SendResult
     {
         $results = [];
         $anySuccess = false;
@@ -769,10 +1117,11 @@ final class SmtpClient
             throw $this->recipientsException(
                 'Delivery to all recipients failed',
                 $failures,
+                $dsn,
             );
         }
 
-        return new SendResult($results);
+        return new SendResult($results, $dsn);
     }
 
     /**
@@ -781,6 +1130,7 @@ final class SmtpClient
     private function recipientsException(
         string $message,
         array $failures,
+        ?DsnOptions $dsn = null,
     ): RecipientsException {
         $first = reset($failures);
         if (!$first instanceof SmtpException) {
@@ -794,6 +1144,7 @@ final class SmtpClient
             previous: $first,
             recipients: array_keys($failures),
             failures: $failures,
+            dsn: $dsn,
         );
     }
 

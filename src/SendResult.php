@@ -13,20 +13,24 @@ declare(strict_types=1);
 
 namespace Horde\Smtp;
 
+use Horde\Mime\Dsn\DsnAddress;
+use Horde\Mime\Dsn\DsnOptions;
+use Horde\Mime\Dsn\SmtpRecipientResult;
+
 /**
  * Result of a send operation.
  *
- * For SMTP, all recipients succeed or the entire DATA fails.
- * For LMTP, each recipient has an individual success/failure status.
+ * SMTP: All recipients succeed or the entire DATA fails.
+ * LMTP: Each recipient has an individual success/failure status.
  */
 final readonly class SendResult
 {
     /**
      * @param array<string, true|SmtpException> $recipients
-     *     Address → true on success, SmtpException on failure.
      */
     public function __construct(
         public array $recipients,
+        public ?DsnOptions $dsn = null,
     ) {}
 
     public function allSuccessful(): bool
@@ -56,7 +60,7 @@ final readonly class SendResult
     }
 
     /**
-     * @return array<string, SmtpException>  Addresses that failed, with their errors.
+     * @return array<string, SmtpException> Failed addresses with their errors.
      */
     public function failed(): array
     {
@@ -65,6 +69,47 @@ final readonly class SendResult
             if ($result instanceof SmtpException) {
                 $out[$address] = $result;
             }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Convert each recipient's SMTP/LMTP outcomes to Mime DSN input models.
+     *
+     * Successful recipients use the standard 250/2.0.0 completion status.
+     * Failed recipients must retain the protocol reply metadata.
+     * A generic local error cannot be represented as a trustworthy DSN result.
+     *
+     * @return list<SmtpRecipientResult>
+     */
+    public function recipientResults(): array
+    {
+        $out = [];
+        foreach ($this->recipients as $address => $result) {
+            if ($result === true) {
+                $out[] = new SmtpRecipientResult(
+                    DsnAddress::fromMailbox($address),
+                    250,
+                    '2.0.0',
+                    '',
+                );
+                continue;
+            }
+
+            if ($result->smtpCode === null || $result->enhancedCode === null) {
+                throw new SmtpException(
+                    'Recipient result for ' . $address
+                    . ' does not contain an SMTP status',
+                );
+            }
+
+            $out[] = new SmtpRecipientResult(
+                DsnAddress::fromMailbox($address),
+                $result->smtpCode,
+                $result->enhancedCode,
+                $result->getMessage(),
+            );
         }
 
         return $out;

@@ -28,6 +28,6 @@ final class DefaultSendDataStrategy implements SendDataStrategy
     ): SendResult {
         $client->sendEnvelope($envelope);
         $client->transmitData($stream, $size, $envelope->bodyEncoding);
-        return $client->readDataResponse($recipients);
+        return $client->readDataResponse($recipients, $envelope->dsn);
     }
 }

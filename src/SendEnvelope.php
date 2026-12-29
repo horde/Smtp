@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace Horde\Smtp;
 
+use Horde\Mime\Dsn\DsnOptions;
+
 /**
  * Prepared SMTP envelope: MAIL FROM command and RCPT TO commands.
  *
@@ -31,5 +33,6 @@ final readonly class SendEnvelope
         public string $mailCmd,
         public array $recipientCmds,
         public ?string $bodyEncoding,
+        public ?DsnOptions $dsn = null,
     ) {}
 }

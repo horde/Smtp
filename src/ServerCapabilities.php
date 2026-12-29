@@ -19,7 +19,7 @@ namespace Horde\Smtp;
  * Constructed from the parsed EHLO response — only exists after
  * a successful greeting, so no lazy-login side effects.
  */
-final readonly class ServerCapabilities
+final readonly class ServerCapabilities implements \Horde\Mime\Dsn\ServerCapabilities
 {
     /**
      * @param array<string, string|true> $extensions  Extension name → value
@@ -63,6 +63,11 @@ final readonly class ServerCapabilities
     public function supportsInternationalized(): bool
     {
         return $this->supports('SMTPUTF8');
+    }
+
+    public function supportsSmtpUtf8(): bool
+    {
+        return $this->supportsInternationalized();
     }
 
     /** RFC 1870 — maximum message size in bytes, or null if not advertised. */
