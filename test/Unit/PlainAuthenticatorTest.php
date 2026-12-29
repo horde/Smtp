@@ -11,10 +11,12 @@ use Horde\Smtp\SmtpResponse;
 use Horde\Smtp\Test\FakeSmtpConnection;
 use Horde\Smtp\Test\SpyDebug;
 use Horde\Smtp\Xoauth2Credentials;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(PlainAuthenticator::class)]
+#[CoversMethod(PlainAuthenticator::class, 'mechanism')]
+#[CoversMethod(PlainAuthenticator::class, 'supports')]
+#[CoversMethod(PlainAuthenticator::class, 'authenticate')]
 class PlainAuthenticatorTest extends TestCase
 {
     public function testMechanism(): void

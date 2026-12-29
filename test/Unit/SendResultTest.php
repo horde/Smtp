@@ -6,10 +6,13 @@ namespace Horde\Smtp\Test\Unit;
 
 use Horde\Smtp\SendResult;
 use Horde\Smtp\SmtpException;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(SendResult::class)]
+#[CoversMethod(SendResult::class, '__construct')]
+#[CoversMethod(SendResult::class, 'allSuccessful')]
+#[CoversMethod(SendResult::class, 'successful')]
+#[CoversMethod(SendResult::class, 'failed')]
 class SendResultTest extends TestCase
 {
     public function testAllSuccessful(): void

@@ -6,11 +6,13 @@ namespace Horde\Smtp\Test\Unit;
 
 use Horde\Smtp\Credentials;
 use Horde\Smtp\PasswordCredentials;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 use Stringable;
 
-#[CoversClass(PasswordCredentials::class)]
+#[CoversMethod(PasswordCredentials::class, '__construct')]
+#[CoversMethod(PasswordCredentials::class, 'username')]
+#[CoversMethod(PasswordCredentials::class, 'password')]
 class PasswordCredentialsTest extends TestCase
 {
     public function testImplementsCredentials(): void

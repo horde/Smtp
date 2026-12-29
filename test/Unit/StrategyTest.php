@@ -9,12 +9,12 @@ use Horde\Smtp\SendDataStrategy;
 use Horde\Smtp\SendEnvelope;
 use Horde\Smtp\Strategy;
 use Horde\Smtp\TlsSendDataStrategy;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(DefaultSendDataStrategy::class)]
-#[CoversClass(TlsSendDataStrategy::class)]
-#[CoversClass(SendEnvelope::class)]
+#[CoversMethod(DefaultSendDataStrategy::class, 'send')]
+#[CoversMethod(TlsSendDataStrategy::class, 'send')]
+#[CoversMethod(SendEnvelope::class, '__construct')]
 class StrategyTest extends TestCase
 {
     public function testDefaultSendDataStrategyImplementsInterfaces(): void

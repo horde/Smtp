@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Horde\Smtp\Test\Unit;
 
 use Horde_Smtp_Filter_Body;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
-#[CoversClass(Horde_Smtp_Filter_Body::class)]
+#[CoversMethod(Horde_Smtp_Filter_Body::class, 'onCreate')]
+#[CoversMethod(Horde_Smtp_Filter_Body::class, 'filter')]
 class FilterBodyTest extends TestCase
 {
     #[DataProvider('bodyFilterProvider')]

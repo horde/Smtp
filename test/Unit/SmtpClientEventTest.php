@@ -18,10 +18,12 @@ use Horde\Smtp\SmtpResponse;
 use Horde\Smtp\Test\FakeSmtpConnection;
 use Horde\Smtp\Test\RecordingEventDispatcher;
 use Horde\Socket\Client\SecureMode;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(SmtpClient::class)]
+#[CoversMethod(SmtpClient::class, 'connect')]
+#[CoversMethod(SmtpClient::class, 'send')]
+#[CoversMethod(SmtpClient::class, 'close')]
 class SmtpClientEventTest extends TestCase
 {
     private function defaultEhloLines(): array

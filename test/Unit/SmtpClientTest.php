@@ -22,11 +22,18 @@ use Horde\Smtp\Test\FakeSmtpConnection;
 use Horde\Smtp\Xoauth2Authenticator;
 use Horde\Smtp\Xoauth2Credentials;
 use Horde\Socket\Client\SecureMode;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 use InvalidArgumentException;
 
-#[CoversClass(SmtpClient::class)]
+#[CoversMethod(SmtpClient::class, '__construct')]
+#[CoversMethod(SmtpClient::class, 'connect')]
+#[CoversMethod(SmtpClient::class, 'send')]
+#[CoversMethod(SmtpClient::class, 'capabilities')]
+#[CoversMethod(SmtpClient::class, 'noop')]
+#[CoversMethod(SmtpClient::class, 'reset')]
+#[CoversMethod(SmtpClient::class, 'processQueue')]
+#[CoversMethod(SmtpClient::class, 'close')]
 class SmtpClientTest extends TestCase
 {
     private function makeConnection(array $ehloLines = [], int $greeting = 220): FakeSmtpConnection

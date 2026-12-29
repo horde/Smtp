@@ -5,10 +5,21 @@ declare(strict_types=1);
 namespace Horde\Smtp\Test\Unit;
 
 use Horde\Smtp\ServerCapabilities;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(ServerCapabilities::class)]
+#[CoversMethod(ServerCapabilities::class, '__construct')]
+#[CoversMethod(ServerCapabilities::class, 'supports')]
+#[CoversMethod(ServerCapabilities::class, 'extensionValue')]
+#[CoversMethod(ServerCapabilities::class, 'supports8BitMime')]
+#[CoversMethod(ServerCapabilities::class, 'supportsBinaryMime')]
+#[CoversMethod(ServerCapabilities::class, 'supportsInternationalized')]
+#[CoversMethod(ServerCapabilities::class, 'maxSize')]
+#[CoversMethod(ServerCapabilities::class, 'supportsPipelining')]
+#[CoversMethod(ServerCapabilities::class, 'supportsChunking')]
+#[CoversMethod(ServerCapabilities::class, 'supportsStartTls')]
+#[CoversMethod(ServerCapabilities::class, 'supportsEnhancedStatusCodes')]
+#[CoversMethod(ServerCapabilities::class, 'authMethods')]
 class ServerCapabilitiesTest extends TestCase
 {
     private function typical(): ServerCapabilities

@@ -9,10 +9,10 @@ use Horde\Smtp\Debug;
 use Horde\Smtp\NullDebug;
 use Horde\Smtp\SmtpConfig;
 use Horde\Socket\Client\SecureMode;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(SmtpConfig::class)]
+#[CoversMethod(SmtpConfig::class, '__construct')]
 class SmtpConfigTest extends TestCase
 {
     public function testDefaults(): void

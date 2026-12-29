@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Horde\Smtp\Test\Unit;
 
 use Horde\Smtp\DataFilter;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(DataFilter::class)]
+#[CoversMethod(DataFilter::class, 'filter')]
 class SrcDataFilterTest extends TestCase
 {
     private static bool $registered = false;

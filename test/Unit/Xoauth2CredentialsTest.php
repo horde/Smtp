@@ -6,10 +6,13 @@ namespace Horde\Smtp\Test\Unit;
 
 use Horde\Smtp\Credentials;
 use Horde\Smtp\Xoauth2Credentials;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(Xoauth2Credentials::class)]
+#[CoversMethod(Xoauth2Credentials::class, '__construct')]
+#[CoversMethod(Xoauth2Credentials::class, 'username')]
+#[CoversMethod(Xoauth2Credentials::class, 'accessToken')]
+#[CoversMethod(Xoauth2Credentials::class, 'encodedToken')]
 class Xoauth2CredentialsTest extends TestCase
 {
     public function testImplementsCredentials(): void

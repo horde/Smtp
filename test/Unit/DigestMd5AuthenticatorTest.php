@@ -9,11 +9,14 @@ use Horde\Smtp\AuthenticationException;
 use Horde\Smtp\DigestMd5Authenticator;
 use Horde\Smtp\PasswordCredentials;
 use Horde\Smtp\Xoauth2Credentials;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 use Horde_Imap_Client_Auth_DigestMD5;
 
-#[CoversClass(DigestMd5Authenticator::class)]
+#[CoversMethod(DigestMd5Authenticator::class, '__construct')]
+#[CoversMethod(DigestMd5Authenticator::class, 'mechanism')]
+#[CoversMethod(DigestMd5Authenticator::class, 'supports')]
+#[CoversMethod(DigestMd5Authenticator::class, 'authenticate')]
 class DigestMd5AuthenticatorTest extends TestCase
 {
     public function testMechanism(): void

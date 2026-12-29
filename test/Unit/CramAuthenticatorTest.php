@@ -11,12 +11,15 @@ use Horde\Smtp\SmtpResponse;
 use Horde\Smtp\Test\FakeSmtpConnection;
 use Horde\Smtp\Test\SpyDebug;
 use Horde\Smtp\Xoauth2Credentials;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use InvalidArgumentException;
 
-#[CoversClass(CramAuthenticator::class)]
+#[CoversMethod(CramAuthenticator::class, '__construct')]
+#[CoversMethod(CramAuthenticator::class, 'mechanism')]
+#[CoversMethod(CramAuthenticator::class, 'supports')]
+#[CoversMethod(CramAuthenticator::class, 'authenticate')]
 class CramAuthenticatorTest extends TestCase
 {
     #[DataProvider('variantProvider')]

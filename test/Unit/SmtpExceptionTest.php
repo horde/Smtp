@@ -8,15 +8,15 @@ use Horde\Smtp\AuthenticationException;
 use Horde\Smtp\ConnectionException;
 use Horde\Smtp\RecipientsException;
 use Horde\Smtp\SmtpException;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-#[CoversClass(SmtpException::class)]
-#[CoversClass(RecipientsException::class)]
-#[CoversClass(AuthenticationException::class)]
-#[CoversClass(ConnectionException::class)]
+#[CoversMethod(SmtpException::class, '__construct')]
+#[CoversMethod(RecipientsException::class, '__construct')]
+#[CoversMethod(AuthenticationException::class, '__construct')]
+#[CoversMethod(ConnectionException::class, '__construct')]
 class SmtpExceptionTest extends TestCase
 {
     public function testBasicProperties(): void

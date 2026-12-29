@@ -10,16 +10,13 @@ use Horde\Smtp\Event\ConnectionClosed;
 use Horde\Smtp\Event\ConnectionEstablished;
 use Horde\Smtp\Event\MessageSent;
 use Horde\Smtp\Event\SmtpEvent;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(SmtpEvent::class)]
-#[CoversClass(ConnectionEstablished::class)]
-#[CoversClass(ConnectionClosed::class)]
-#[CoversClass(AuthenticationSucceeded::class)]
-#[CoversClass(AuthenticationFailed::class)]
-#[CoversClass(MessageSent::class)]
+#[CoversMethod(SmtpEvent::class, '__construct')]
+#[CoversMethod(SmtpEvent::class, 'getMessage')]
+#[CoversMethod(SmtpEvent::class, 'getContext')]
 class SmtpEventTest extends TestCase
 {
     /**
