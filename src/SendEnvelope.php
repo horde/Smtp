@@ -20,7 +20,7 @@ namespace Horde\Smtp;
  * Passed to SendDataStrategy so it can invoke SmtpClient::sendEnvelope()
  * without needing to know how commands are built.
  */
-final readonly class SendEnvelope
+final class SendEnvelope
 {
     /**
      * @param string $mailCmd  The MAIL FROM command string.

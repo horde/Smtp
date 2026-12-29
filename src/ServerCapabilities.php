@@ -19,7 +19,7 @@ namespace Horde\Smtp;
  * Constructed from the parsed EHLO response — only exists after
  * a successful greeting, so no lazy-login side effects.
  */
-final readonly class ServerCapabilities
+final class ServerCapabilities
 {
     /**
      * @param array<string, string|true> $extensions  Extension name → value

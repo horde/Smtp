@@ -16,7 +16,7 @@ namespace Horde\Smtp;
 /**
  * Parsed SMTP server response.
  */
-final readonly class SmtpResponse
+final class SmtpResponse
 {
     /**
      * @param int $code  3-digit SMTP reply code.

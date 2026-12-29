@@ -24,7 +24,7 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  *
  * @api-unstable Interface may change before 2.0 stable.
  */
-final readonly class SmtpConfig
+final class SmtpConfig
 {
     public function __construct(
         public string $host = 'localhost',

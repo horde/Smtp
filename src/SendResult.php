@@ -19,7 +19,7 @@ namespace Horde\Smtp;
  * For SMTP, all recipients succeed or the entire DATA fails.
  * For LMTP, each recipient has an individual success/failure status.
  */
-final readonly class SendResult
+final class SendResult
 {
     /**
      * @param array<string, true|SmtpException> $recipients
