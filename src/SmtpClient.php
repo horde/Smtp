@@ -16,6 +16,10 @@ namespace Horde\Smtp;
 
 use Horde\Idna\Exception as IdnaException;
 use Horde\Idna\Idna;
+use Horde\Mime\MimeParser;
+use Horde\Mime\MimeParserConfig;
+use Horde\Mime\MimeException;
+use Horde\Mime\Part;
 use Horde\Socket\Client\Client;
 use Horde\Socket\Client\ConnectionConfig;
 use Horde\Socket\Client\Exception\SocketException;
@@ -814,14 +818,40 @@ final class SmtpClient
             throw new SmtpException('Unable to inspect message headers');
         }
 
-        $separator = preg_match("/\r?\n\r?\n/", $data, $matches, PREG_OFFSET_CAPTURE);
+        $separator = preg_match("/\r?\n\r?\n/", $data);
         if ($separator !== 1) {
             return false;
         }
 
-        return preg_match(
-            '/[^\x00-\x7F]/',
-            substr($data, 0, $matches[0][1]),
-        ) === 1;
+        try {
+            $part = MimeParser::parse(
+                $data,
+                new MimeParserConfig(forceMime: true, noBody: true),
+            );
+        } catch (MimeException $e) {
+            throw new SmtpException(
+                'Unable to parse message headers',
+                previous: $e,
+            );
+        }
+
+        return $this->partContainsNonAsciiHeaders($part);
+    }
+
+    private function partContainsNonAsciiHeaders(Part $part): bool
+    {
+        foreach ($part->headers as $header) {
+            if (preg_match('/[^\x00-\x7F]/', $header->value()) === 1) {
+                return true;
+            }
+        }
+
+        foreach ($part->children as $child) {
+            if ($this->partContainsNonAsciiHeaders($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
