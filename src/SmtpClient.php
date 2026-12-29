@@ -343,9 +343,9 @@ final class SmtpClient
 
             if ($failedRecipients !== []) {
                 $this->reset();
-                throw new RecipientsException(
+                throw $this->recipientsException(
                     'Recipient(s) rejected',
-                    recipients: array_keys($failedRecipients),
+                    $failedRecipients,
                 );
             }
         } else {
@@ -358,12 +358,9 @@ final class SmtpClient
                     $this->connection->readResponse([250, 251]);
                 } catch (SmtpException $e) {
                     $this->reset();
-                    throw new RecipientsException(
+                    throw $this->recipientsException(
                         'Recipient rejected: ' . $addr,
-                        smtpCode: $e->smtpCode,
-                        enhancedCode: $e->enhancedCode,
-                        recipients: [$addr],
-                        previous: $e,
+                        [$addr => $e],
                     );
                 }
             }
@@ -753,14 +750,40 @@ final class SmtpClient
         }
 
         if (!$anySuccess) {
-            throw new RecipientsException(
+            /** @var array<string, SmtpException> $failures */
+            $failures = array_filter(
+                $results,
+                static fn (bool|SmtpException $result): bool => $result instanceof SmtpException,
+            );
+            throw $this->recipientsException(
                 'Delivery to all recipients failed',
-                smtpCode: 550,
-                recipients: array_keys($results),
+                $failures,
             );
         }
 
         return new SendResult($results);
+    }
+
+    /**
+     * @param array<string, SmtpException> $failures
+     */
+    private function recipientsException(
+        string $message,
+        array $failures,
+    ): RecipientsException {
+        $first = reset($failures);
+        if (!$first instanceof SmtpException) {
+            throw new SmtpException('Recipient failure details are unavailable');
+        }
+
+        return new RecipientsException(
+            $message,
+            smtpCode: $first->smtpCode,
+            enhancedCode: $first->enhancedCode,
+            previous: $first,
+            recipients: array_keys($failures),
+            failures: $failures,
+        );
     }
 
     /**
