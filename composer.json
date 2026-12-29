@@ -22,10 +22,10 @@
         "rfc5321",
         "rfc2033"
     ],
-    "time": "2026-12-19",
+    "time": "2026-12-29",
     "repositories": [],
     "require": {
-        "php": "^8.1",
+        "php": "^8.3",
         "horde/eventdispatcher": "^1",
         "horde/exception": "^3",
         "horde/mail": "^3",
@@ -34,11 +34,13 @@
         "horde/translation": "^3",
         "horde/util": "^3"
     },
-    "require-dev": {},
+    "require-dev": {
+        "horde/imap_client": "^3",
+        "horde/secret": "^3"
+    },
     "suggest": {
         "horde/imap_client": "^3",
-        "horde/secret": "^3",
-        "horde/test": "^3"
+        "horde/secret": "^3"
     },
     "autoload": {
         "psr-0": {
@@ -58,7 +60,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-FRAMEWORK_6_1": "2.x-dev"
+            "dev-test/modern-ci": "2.x-dev"
         }
     }
 }

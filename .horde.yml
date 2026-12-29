@@ -28,7 +28,7 @@ license:
   uri: http://www.horde.org/licenses/lgpl21
 dependencies:
   required:
-    php: ^8.1
+    php: ^8.3
     composer:
       horde/eventdispatcher: ^1
       horde/exception: ^3
@@ -41,7 +41,10 @@ dependencies:
     composer:
       horde/imap_client: ^3
       horde/secret: ^3
-      horde/test: ^3
+  dev:
+    composer:
+      horde/imap_client: ^3
+      horde/secret: ^3
 keywords:
   - mail
   - client
@@ -52,43 +55,29 @@ quality:
   phpstan:
     level: 3
 ci-platform:
-  '8.1':
-    - php: '>=7.2'
-    - ext-dom
-    - ext-hash
-    - ext-pcre
-    - ext-simplexml
-    - ext-spl
-  '8.2':
-    - php: '>=7.2'
-    - ext-dom
-    - ext-hash
-    - ext-pcre
-    - ext-simplexml
-    - ext-spl
   '8.3':
-    - php: '>=7.2'
+    - php: '>=8.3'
     - ext-dom
     - ext-hash
     - ext-pcre
     - ext-simplexml
     - ext-spl
   '8.4':
-    - php: '>=7.2'
+    - php: '>=8.3'
     - ext-dom
     - ext-hash
     - ext-pcre
     - ext-simplexml
     - ext-spl
   '8.5':
-    - php: '>=7.2'
+    - php: '>=8.3'
     - ext-dom
     - ext-hash
     - ext-pcre
     - ext-simplexml
     - ext-spl
   '8.6':
-    - php: '>=7.2'
+    - php: '>=8.3'
     - ext-dom
     - ext-hash
     - ext-pcre
