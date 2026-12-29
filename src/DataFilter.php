@@ -31,7 +31,7 @@ class DataFilter extends php_user_filter
     public function filter($in, $out, &$consumed, bool $closing): int
     {
         while ($bucket = stream_bucket_make_writeable($in)) {
-            $consumed += $bucket->datalen;
+            $consumed += (int) $bucket->datalen;
 
             if ($bucket->data[$bucket->datalen - 1] === "\r") {
                 $bucket->data = substr($bucket->data, 0, -1);
