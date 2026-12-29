@@ -158,8 +158,7 @@ final class SmtpClient
         string|array $to,
         mixed $data,
         ?DsnOptions $dsn = null,
-    ): SendResult
-    {
+    ): SendResult {
         $recipients = (array) $to;
         MailboxValidator::assertValid($from, 'sender');
         foreach ($recipients as $recipient) {
@@ -437,8 +436,7 @@ final class SmtpClient
     public function parseMultipartReport(
         string $message,
         ?MimeParserConfig $limits = null,
-    ): Part
-    {
+    ): Part {
         $limits ??= new MimeParserConfig();
 
         try {
@@ -722,8 +720,7 @@ final class SmtpClient
     public function readDataResponse(
         array $recipients,
         ?DsnOptions $dsn = null,
-    ): SendResult
-    {
+    ): SendResult {
         return match ($this->protocol) {
             Protocol::Smtp => $this->readSmtpDataResponse($recipients, $dsn),
             Protocol::Lmtp => $this->readLmtpDataResponse($recipients, $dsn),
@@ -1009,8 +1006,7 @@ final class SmtpClient
         ?string $bodyEncoding,
         bool $eai = false,
         ?DsnOptions $dsn = null,
-    ): string
-    {
+    ): string {
         $cmd = 'MAIL FROM:<' . $from . '>';
 
         if ($this->capabilities->supports('SIZE')) {
@@ -1080,8 +1076,7 @@ final class SmtpClient
     private function readSmtpDataResponse(
         array $recipients,
         ?DsnOptions $dsn,
-    ): SendResult
-    {
+    ): SendResult {
         $this->connection->readResponse(250);
 
         return new SendResult(array_fill_keys($recipients, true), $dsn);
@@ -1093,8 +1088,7 @@ final class SmtpClient
     private function readLmtpDataResponse(
         array $recipients,
         ?DsnOptions $dsn,
-    ): SendResult
-    {
+    ): SendResult {
         $results = [];
         $anySuccess = false;
 
@@ -1112,7 +1106,7 @@ final class SmtpClient
             /** @var array<string, SmtpException> $failures */
             $failures = array_filter(
                 $results,
-                static fn (bool|SmtpException $result): bool => $result instanceof SmtpException,
+                static fn(bool|SmtpException $result): bool => $result instanceof SmtpException,
             );
             throw $this->recipientsException(
                 'Delivery to all recipients failed',

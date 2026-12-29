@@ -718,7 +718,7 @@ class SmtpClientTest extends TestCase
         $this->assertArrayHasKey('b@example.com', $result->failed());
         $recipientResults = $result->recipientResults();
         $this->assertSame([250, 550], array_map(
-            static fn (SmtpRecipientResult $item): int => $item->smtpCode,
+            static fn(SmtpRecipientResult $item): int => $item->smtpCode,
             $recipientResults,
         ));
         $this->assertSame('2.0.0', $recipientResults[0]->enhancedStatus);
