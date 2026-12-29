@@ -53,7 +53,7 @@ class FakeSmtpConnection implements SmtpConnection
 
         if (!in_array($response->code, $expected, true)) {
             throw new SmtpException(
-                sprintf('Unexpected response code %d', $response->code),
+                $response->text(),
                 smtpCode: $response->code,
                 enhancedCode: $response->enhancedCode,
             );

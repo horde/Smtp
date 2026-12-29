@@ -1,4 +1,10 @@
 <?php
+/**
+ * Local live SMTP test configuration template.
+ *
+ * Copy this file to conf.php and fill in a non-production test account.
+ */
+
 $conf['smtp'] = array(
     'debug' => null,  // e.g. 'php://output'
     'host' => '',
