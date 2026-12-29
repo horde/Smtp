@@ -32,7 +32,7 @@ final class TlsSendDataStrategy implements SendDataStrategy
         try {
             $client->sendEnvelope($envelope);
             $client->transmitData($stream, $size, $envelope->bodyEncoding);
-            return $client->readDataResponse($recipients);
+            return $client->readDataResponse($recipients, $envelope->dsn);
         } catch (SmtpException $e) {
             if ($e->smtpCode !== 530) {
                 throw $e;
@@ -45,7 +45,7 @@ final class TlsSendDataStrategy implements SendDataStrategy
             rewind($stream);
             $client->sendEnvelope($envelope);
             $client->transmitData($stream, $size, $envelope->bodyEncoding);
-            return $client->readDataResponse($recipients);
+            return $client->readDataResponse($recipients, $envelope->dsn);
         }
     }
 }

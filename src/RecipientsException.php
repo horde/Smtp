@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Horde\Smtp;
 
+use Horde\Mime\Dsn\DsnOptions;
 use Throwable;
 
 /**
@@ -41,6 +42,7 @@ class RecipientsException extends SmtpException
         ?string $enhancedCode = null,
         array $recipients = [],
         array $failures = [],
+        public readonly ?DsnOptions $dsn = null,
     ) {
         parent::__construct($message, $code, $previous, $smtpCode, $enhancedCode);
         $this->recipients = $recipients;
