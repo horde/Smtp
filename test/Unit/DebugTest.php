@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Horde\Smtp\Test\Unit;
 
 use Horde_Smtp_Debug;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(Horde_Smtp_Debug::class)]
+#[CoversMethod(Horde_Smtp_Debug::class, '__construct')]
+#[CoversMethod(Horde_Smtp_Debug::class, 'client')]
+#[CoversMethod(Horde_Smtp_Debug::class, 'server')]
+#[CoversMethod(Horde_Smtp_Debug::class, 'info')]
+#[CoversMethod(Horde_Smtp_Debug::class, 'raw')]
 class DebugTest extends TestCase
 {
     private function createDebugWithStream(): array

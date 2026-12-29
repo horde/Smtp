@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Horde\Smtp\Test\Integration;
+namespace Horde\Smtp\Test\Live;
 
 use Horde_Smtp;
 use PHPUnit\Framework\TestCase;

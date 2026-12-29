@@ -7,11 +7,18 @@ namespace Horde\Smtp\Test\Unit;
 use Horde\Smtp\Debug;
 use Horde\Smtp\NullDebug;
 use Horde\Smtp\StreamDebug;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(NullDebug::class)]
-#[CoversClass(StreamDebug::class)]
+#[CoversMethod(NullDebug::class, 'client')]
+#[CoversMethod(NullDebug::class, 'server')]
+#[CoversMethod(NullDebug::class, 'info')]
+#[CoversMethod(NullDebug::class, 'raw')]
+#[CoversMethod(StreamDebug::class, '__construct')]
+#[CoversMethod(StreamDebug::class, 'client')]
+#[CoversMethod(StreamDebug::class, 'server')]
+#[CoversMethod(StreamDebug::class, 'info')]
+#[CoversMethod(StreamDebug::class, 'raw')]
 class DebugImplTest extends TestCase
 {
     public function testNullDebugImplementsInterface(): void

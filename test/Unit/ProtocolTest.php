@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Horde\Smtp\Test\Unit;
 
 use Horde\Smtp\Protocol;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 use InvalidArgumentException;
 
-#[CoversClass(Protocol::class)]
+#[CoversMethod(Protocol::class, 'greeting')]
+#[CoversMethod(Protocol::class, 'requiredExtensions')]
+#[CoversMethod(Protocol::class, 'validatePort')]
 class ProtocolTest extends TestCase
 {
     public function testSmtpGreeting(): void

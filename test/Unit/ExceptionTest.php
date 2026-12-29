@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace Horde\Smtp\Test\Unit;
 
 use Horde_Smtp_Exception;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(Horde_Smtp_Exception::class)]
+#[CoversMethod(Horde_Smtp_Exception::class, '__construct')]
+#[CoversMethod(Horde_Smtp_Exception::class, '__get')]
+#[CoversMethod(Horde_Smtp_Exception::class, 'getSmtpCode')]
+#[CoversMethod(Horde_Smtp_Exception::class, 'setSmtpCode')]
+#[CoversMethod(Horde_Smtp_Exception::class, 'getEnhancedSmtpCode')]
+#[CoversMethod(Horde_Smtp_Exception::class, 'setEnhancedSmtpCode')]
 class ExceptionTest extends TestCase
 {
     public function testRawMsgProperty(): void

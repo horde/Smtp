@@ -10,10 +10,15 @@ use Horde\Smtp\SmtpResponse;
 use Horde\Smtp\TcpSmtpConnection;
 use Horde\Smtp\Test\FakeSocketClient;
 use Horde\Smtp\Test\SpyDebug;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(TcpSmtpConnection::class)]
+#[CoversMethod(TcpSmtpConnection::class, '__construct')]
+#[CoversMethod(TcpSmtpConnection::class, 'write')]
+#[CoversMethod(TcpSmtpConnection::class, 'writeStream')]
+#[CoversMethod(TcpSmtpConnection::class, 'readResponse')]
+#[CoversMethod(TcpSmtpConnection::class, 'startTls')]
+#[CoversMethod(TcpSmtpConnection::class, 'close')]
 class TcpSmtpConnectionTest extends TestCase
 {
     private FakeSocketClient $client;

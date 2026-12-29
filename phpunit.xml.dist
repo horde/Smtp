@@ -20,13 +20,14 @@
         <testsuite name="unit">
             <directory>test/Unit</directory>
         </testsuite>
-        <testsuite name="integration">
-            <directory>test/Integration</directory>
+        <testsuite name="live">
+            <directory>test/Live</directory>
         </testsuite>
     </testsuites>
 
     <source>
         <include>
+            <directory suffix=".php">src</directory>
             <directory suffix=".php">lib</directory>
         </include>
     </source>

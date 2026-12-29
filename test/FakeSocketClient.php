@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Horde\Smtp\Test;
 
 use Horde\Socket\Client\ClientInterface;
+use Horde\Socket\Client\ChannelBinding\ChannelBindingType;
+use Horde\Socket\Client\Exception\ChannelBindingException;
 use Horde\Socket\Client\StreamStatus;
 
 /**
@@ -34,6 +36,16 @@ class FakeSocketClient implements ClientInterface
     public function isSecure(): bool
     {
         return $this->secure;
+    }
+
+    public function supportsChannelBinding(ChannelBindingType $type): bool
+    {
+        return false;
+    }
+
+    public function channelBindingData(ChannelBindingType $type): string
+    {
+        throw new ChannelBindingException('Channel binding is not supported by the fake client.');
     }
 
     public function startTls(): bool

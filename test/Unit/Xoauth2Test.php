@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Horde\Smtp\Test\Unit;
 
 use Horde_Smtp_Password_Xoauth2;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 use Horde_Smtp_Password;
 
-#[CoversClass(Horde_Smtp_Password_Xoauth2::class)]
+#[CoversMethod(Horde_Smtp_Password_Xoauth2::class, '__construct')]
+#[CoversMethod(Horde_Smtp_Password_Xoauth2::class, 'getPassword')]
 class Xoauth2Test extends TestCase
 {
     public function testTokenGeneration(): void

@@ -6,10 +6,11 @@ namespace Horde\Smtp\Test\Unit;
 
 use Horde_Smtp_Exception;
 use Horde_Smtp_Exception_Recipients;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(Horde_Smtp_Exception_Recipients::class)]
+#[CoversMethod(Horde_Smtp_Exception_Recipients::class, '__construct')]
+#[CoversMethod(Horde_Smtp_Exception_Recipients::class, '__get')]
 class ExceptionRecipientsTest extends TestCase
 {
     public function testExtendsSmtpException(): void

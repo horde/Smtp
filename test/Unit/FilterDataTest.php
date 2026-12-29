@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Horde\Smtp\Test\Unit;
 
 use Horde_Smtp_Filter_Data;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(Horde_Smtp_Filter_Data::class)]
+#[CoversMethod(Horde_Smtp_Filter_Data::class, 'filter')]
 class FilterDataTest extends TestCase
 {
     private const FILTER_ID = 'horde_smtp_data';
