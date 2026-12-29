@@ -8,11 +8,14 @@ declare(strict_types=1);
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
  *
+ * @author Ralf Lang <ralf.lang@horde.org>
  * @author Michael Slusarz <slusarz@horde.org>
  */
 
 namespace Horde\Smtp;
 
+use Horde\Idna\Exception as IdnaException;
+use Horde\Idna\Idna;
 use Horde\Socket\Client\Client;
 use Horde\Socket\Client\ConnectionConfig;
 use Horde\Socket\Client\Exception\SocketException;
@@ -26,6 +29,7 @@ use Horde\Smtp\Event\MessageSent;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Throwable;
 use stdClass;
+use InvalidArgumentException;
 
 /**
  * SMTP/LMTP client.
@@ -131,23 +135,32 @@ final class SmtpClient
      */
     public function send(string $from, string|array $to, mixed $data): SendResult
     {
+        $recipients = (array) $to;
+        MailboxValidator::assertValid($from, 'sender');
+        foreach ($recipients as $recipient) {
+            if (!is_string($recipient)) {
+                throw new InvalidArgumentException('Recipient mailbox must be a string');
+            }
+            MailboxValidator::assertValid($recipient, 'recipient');
+        }
+
         $this->connect();
 
-        $recipients = (array) $to;
-
-        $eai = $this->containsNonAscii($from, $recipients);
-        if ($eai && !$this->capabilities->supportsInternationalized()) {
+        $stream = $this->prepareDataStream($data);
+        $smtpUtf8 = $this->containsNonAscii($from, $recipients)
+            || $this->containsNonAsciiHeaders($stream);
+        if ($smtpUtf8 && !$this->capabilities->supportsInternationalized()) {
+            fclose($stream);
             throw new SmtpException(
-                'Server does not support internationalized email addresses (SMTPUTF8)',
+                'Server does not support internationalized messages (SMTPUTF8)',
             );
         }
 
-        $stream = $this->prepareDataStream($data);
         $bodyEncoding = $this->detectBodyEncoding($stream);
         $size = (int) ftell($stream);
         rewind($stream);
 
-        $mailCmd = $this->buildMailFrom($from, $size, $bodyEncoding, $eai);
+        $mailCmd = $this->buildMailFrom($from, $size, $bodyEncoding, $smtpUtf8);
         $recipCmds = [];
         foreach ($recipients as $addr) {
             $recipCmds[$addr] = 'RCPT TO:<' . $addr . '>';
@@ -208,9 +221,31 @@ final class SmtpClient
     }
 
     /**
+     * VRFY: Verify a mailbox or user name (RFC 5321 §4.1.1.6 and RFC 6531 §3.7.4.2).
+     *
+     * @param string $query  Mailbox or user name to verify.
+     * @return SmtpResponse  Server response including any UTF-8 text.
+     */
+    public function verify(string $query): SmtpResponse
+    {
+        return $this->lookup('VRFY', $query);
+    }
+
+    /**
+     * EXPN: Expand a mailing list or alias (RFC 5321 §4.1.1.6 and RFC 6531 §3.7.4.2).
+     *
+     * @param string $query  Mailing list or alias to expand.
+     * @return SmtpResponse  Server response including any UTF-8 text.
+     */
+    public function expand(string $query): SmtpResponse
+    {
+        return $this->lookup('EXPN', $query);
+    }
+
+    /**
      * Request the server to start processing its mail queue (RFC 1985 ETRN).
      *
-     * No-op if the server does not advertise ETRN.
+     * NOOP if the server does not advertise ETRN.
      *
      * @param ?string $host  Queue node name. Defaults to the configured localhost.
      */
@@ -380,7 +415,7 @@ final class SmtpClient
         try {
             $client = new Client(
                 new ConnectionConfig(
-                    host: $this->config->host,
+                    host: $this->asciiHostname($this->config->host),
                     port: $this->config->port,
                     secure: $secure,
                     connectTimeout: $this->config->timeout,
@@ -401,7 +436,9 @@ final class SmtpClient
 
     private function hello(): ServerCapabilities
     {
-        $hostname = $this->config->localhost ?? gethostname() ?: 'localhost';
+        $hostname = $this->asciiHostname(
+            $this->config->localhost ?? gethostname() ?: 'localhost',
+        );
 
         $this->connection->write($this->protocol->greeting() . ' ' . $hostname);
 
@@ -428,6 +465,51 @@ final class SmtpClient
         }
 
         return new ServerCapabilities($extensions);
+    }
+
+    private function asciiHostname(string $hostname): string
+    {
+        if (
+            filter_var($hostname, FILTER_VALIDATE_IP) !== false
+            || (
+                str_starts_with($hostname, '[')
+                && str_ends_with($hostname, ']')
+                && filter_var(substr($hostname, 1, -1), FILTER_VALIDATE_IP) !== false
+            )
+        ) {
+            return $hostname;
+        }
+
+        try {
+            $ascii = Idna::create()->encode($hostname);
+        } catch (IdnaException $e) {
+            throw new InvalidArgumentException(
+                'Invalid SMTP hostname: ' . $hostname,
+                previous: $e,
+            );
+        }
+
+        if (
+            $ascii === ''
+            || strlen($ascii) > 255
+            || preg_match('/[^\x00-\x7F]/', $ascii) === 1
+        ) {
+            throw new InvalidArgumentException('Invalid SMTP hostname: ' . $hostname);
+        }
+
+        foreach (explode('.', $ascii) as $label) {
+            if (
+                $label === ''
+                || strlen($label) > 63
+                || str_starts_with($label, '-')
+                || str_ends_with($label, '-')
+                || preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/', $label) !== 1
+            ) {
+                throw new InvalidArgumentException('Invalid SMTP hostname: ' . $hostname);
+            }
+        }
+
+        return $ascii;
     }
 
     private function negotiateStartTls(): void
@@ -693,5 +775,53 @@ final class SmtpClient
         }
 
         return false;
+    }
+
+    private function lookup(string $command, string $query): SmtpResponse
+    {
+        $this->connect();
+
+        $internationalized = preg_match('/[^\x00-\x7F]/', $query) === 1;
+        if ($internationalized && !$this->capabilities->supportsInternationalized()) {
+            throw new SmtpException(
+                'Server does not support internationalized queries (SMTPUTF8)',
+            );
+        }
+
+        $line = $command . ' ' . $query;
+        if ($internationalized && $this->capabilities->supportsInternationalized()) {
+            $line .= ' SMTPUTF8';
+        }
+
+        $this->connection->write($line);
+
+        return $this->connection->readResponse([250, 252, 550]);
+    }
+
+    /**
+     * RFC 6531 §3.2: UTF-8 headers require SMTPUTF8 yet UTF-8 body parts
+     * alone do not. The message is held in a seekable stream.
+     *
+     * @param resource $stream
+     */
+    private function containsNonAsciiHeaders(mixed $stream): bool
+    {
+        rewind($stream);
+        $data = stream_get_contents($stream);
+        rewind($stream);
+
+        if ($data === false) {
+            throw new SmtpException('Unable to inspect message headers');
+        }
+
+        $separator = preg_match("/\r?\n\r?\n/", $data, $matches, PREG_OFFSET_CAPTURE);
+        if ($separator !== 1) {
+            return false;
+        }
+
+        return preg_match(
+            '/[^\x00-\x7F]/',
+            substr($data, 0, $matches[0][1]),
+        ) === 1;
     }
 }
