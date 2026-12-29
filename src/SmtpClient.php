@@ -17,9 +17,7 @@ namespace Horde\Smtp;
 use Horde\Idna\Exception as IdnaException;
 use Horde\Idna\Idna;
 use Horde\Mime\MimeParser;
-use Horde\Mime\MimeParserConfig;
 use Horde\Mime\MimeException;
-use Horde\Mime\Part;
 use Horde\Socket\Client\Client;
 use Horde\Socket\Client\ConnectionConfig;
 use Horde\Socket\Client\Exception\SocketException;
@@ -847,34 +845,12 @@ final class SmtpClient
         }
 
         try {
-            $part = MimeParser::parse(
-                $data,
-                new MimeParserConfig(forceMime: true, noBody: true),
-            );
+            return MimeParser::validateStrict($data)->requiresSmtpUtf8();
         } catch (MimeException $e) {
             throw new SmtpException(
-                'Unable to parse message headers',
+                'Invalid message headers: ' . $e->getMessage(),
                 previous: $e,
             );
         }
-
-        return $this->partContainsNonAsciiHeaders($part);
-    }
-
-    private function partContainsNonAsciiHeaders(Part $part): bool
-    {
-        foreach ($part->headers as $header) {
-            if (preg_match('/[^\x00-\x7F]/', $header->value()) === 1) {
-                return true;
-            }
-        }
-
-        foreach ($part->children as $child) {
-            if ($this->partContainsNonAsciiHeaders($child)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
